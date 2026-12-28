@@ -119,9 +119,23 @@ jobs:
         run: bundle exec brakeman -q --exit-on-warn
 
   rspec:
-    name: RSpec
+    name: RSpec (${{ matrix.part }})
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
+    # Four independent parts. "rest" is everything outside spec/system and
+    # spec/golden, so a new directory is always picked up by one of them.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: system-1
+            files: find spec/system -name '*_spec.rb' | sort | awk 'NR % 2 == 1'
+          - part: system-2
+            files: find spec/system -name '*_spec.rb' | sort | awk 'NR % 2 == 0'
+          - part: golden
+            files: find spec/golden -name '*_spec.rb' | sort
+          - part: rest
+            files: find spec -name '*_spec.rb' -not -path 'spec/system/*' -not -path 'spec/golden/*' | sort
 
     services:
       postgres:
@@ -181,9 +195,10 @@ jobs:
           RAILS_ENV: test
           NODE_ENV: test
           COVERAGE: true
+          SPEC_FILES: ${{ matrix.files }}
           DATABASE_URL: postgres://postgres:postgres@localhost:5432/docuseal_test
         run: |
           bundle exec rake db:create
           bundle exec rake db:migrate
           bundle exec rake assets:precompile
-          bundle exec rspec
+          bundle exec rspec $(eval "$SPEC_FILES")
