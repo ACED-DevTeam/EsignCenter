@@ -104,7 +104,10 @@ RSpec.describe WordConverter do
           error = e
         end
 
-        names = error.message.scan(/^([A-Z_][A-Z0-9_]*)=/).flatten
+        # The converter puts its own prefix on the log's first line; which
+        # variable is on that line depends on the shell, so it must count too.
+        environment = error.message.delete_prefix('soffice exited with 1: ')
+        names = environment.scan(/^([A-Z_][A-Z0-9_]*)=/).flatten
 
         expect(names).to include('HOME', 'PATH', 'SAL_USE_VCLPLUGIN')
         expect(names - %w[HOME PATH TMPDIR LANG LC_ALL SAL_USE_VCLPLUGIN PWD SHLVL _]).to eq([])
