@@ -7,11 +7,15 @@
 # The signed-out landing page is DashboardController#maybe_render_landing,
 # rendered in the same layout.
 class MarketingController < ApplicationController
+  include LaunchGates
+
   layout 'marketing'
 
   skip_before_action :maybe_redirect_to_setup
   skip_before_action :authenticate_user!
   skip_authorization_check
+
+  before_action :redirect_to_successor, only: %i[pricing]
 
   around_action :with_english
 

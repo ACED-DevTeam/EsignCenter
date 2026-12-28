@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 class DashboardController < ApplicationController
+  include LaunchGates
   include MarketingPageViews
 
   skip_before_action :authenticate_user!, only: %i[index]
@@ -47,6 +48,7 @@ class DashboardController < ApplicationController
 
   def maybe_render_landing
     return if signed_in?
+    return redirect_to_successor if Docuseal.successor_url
 
     # The public landing page (Session 9), in the marketing layout the
     # pricing, trust and legal pages share, and in English like them.

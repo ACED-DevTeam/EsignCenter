@@ -19,6 +19,7 @@ class RegistrationsController < Devise::RegistrationsController
   include LaunchGates
   include TurnstileProtected
 
+  before_action :redirect_to_successor, only: %i[new]
   before_action :require_registration_enabled!
   # The sign-up form is the only page in this controller that carries the
   # widget, so it is the only one whose policy is widened; the rule itself
