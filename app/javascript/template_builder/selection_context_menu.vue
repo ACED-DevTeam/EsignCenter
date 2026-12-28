@@ -8,6 +8,7 @@
       :style="menuStyle"
       @mousedown.stop
       @pointerdown.stop
+      @contextmenu.prevent
     >
       <ContextSubmenu
         :icon="IconLayoutAlignMiddle"

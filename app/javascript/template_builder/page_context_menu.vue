@@ -6,6 +6,7 @@
     :style="menuStyle"
     @mousedown.stop
     @pointerdown.stop
+    @contextmenu.prevent
   >
     <button
       class="w-full px-2 py-1 rounded-md hover:bg-neutral-100 flex items-center justify-between text-sm"

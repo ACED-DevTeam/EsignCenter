@@ -298,6 +298,15 @@ RSpec.describe 'Public verify', type: :request do
       expect(error_class).to include('invalid_pdf')
     end
 
+    it 'refuses a PDF whose repair runs into the regexp time limit' do
+      allow(HexaPDF::Document).to receive(:new).and_raise(Regexp::TimeoutError)
+
+      verify("%PDF-1.7\nthis is not a real pdf body\n")
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(error_class).to include('invalid_pdf')
+    end
+
     it 'refuses an oversized upload with 413 before reading or parsing it' do
       allow(HexaPDF::Document).to receive(:new).and_call_original
       allow(Marcel::MimeType).to receive(:for).and_call_original

@@ -54,7 +54,8 @@ class VerifyController < ApplicationController
     render :show
   rescue RateLimit::LimitApproached
     render_error(:too_many_requests, :too_many_requests)
-  rescue HexaPDF::Error
+  # Repairing a large damaged file can hit Rails' limit on a single regexp match.
+  rescue HexaPDF::Error, Regexp::TimeoutError
     render_error(:invalid_pdf, :unprocessable_content)
   end
 

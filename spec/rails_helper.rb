@@ -49,12 +49,15 @@ Capybara.disable_animation = true
 # expectation holds — and stops the suite reporting slowness as failure.
 Capybara.default_max_wait_time = 5
 
+# `headless=new` is the browser people use, without a window. The old headless
+# mode, still the default before Chrome 132, has no PDF viewer: a PDF opened in
+# a new tab turns into a download and the tab never gets a URL.
 Capybara.register_driver(:headless_cuprite) do |app|
   Capybara::Cuprite::Driver.new(app, window_size: [1200, 800],
                                      process_timeout: 20,
                                      timeout: 20,
                                      js_errors: true,
-                                     browser_options: { 'no-sandbox' => nil })
+                                     browser_options: { 'no-sandbox' => nil, 'headless' => 'new' })
 end
 
 Capybara.register_driver(:headful_cuprite) do |app|

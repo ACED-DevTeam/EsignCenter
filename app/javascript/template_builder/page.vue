@@ -78,40 +78,49 @@
         class="absolute outline-dashed outline-gray-400 pointer-events-none z-20"
         :style="selectionRectStyle"
       />
-      <FieldContextMenu
-        v-if="contextMenu && contextMenu.field"
-        :context-menu="contextMenu"
-        :field="contextMenu.field"
-        :with-signature-id="withSignatureId"
-        :with-prefillable="withPrefillable"
-        :editable="editable"
-        :default-field="defaultFieldsIndex[contextMenu.field.name]"
-        @copy="handleCopy"
-        @delete="handleDelete"
-        @close="closeContextMenu"
-        @set-draw="$emit('set-draw', $event)"
-        @scroll-to="$emit('scroll-to', $event)"
-        @save="save"
-        @add-custom-field="$emit('add-custom-field', $event)"
-      />
-      <SelectionContextMenu
-        v-else-if="contextMenu && contextMenu.areas"
-        :context-menu="contextMenu"
-        :editable="editable"
-        :template="template"
-        @copy="handleSelectionCopy"
-        @delete="handleSelectionDelete"
-        @close="closeContextMenu"
-      />
-      <PageContextMenu
-        v-else-if="contextMenu && !contextMenu.field && !contextMenu.areas"
-        :context-menu="contextMenu"
-        :editable="editable"
-        :with-fields-detection="withFieldsDetection"
-        @paste="handlePaste"
-        @autodetect-fields="handleAutodetectFields"
-        @close="closeContextMenu"
-      />
+      <!--
+        Outside this page element: in older browsers (Chrome 125 for one) its
+        container-type makes position: fixed relative to the page, not the window.
+      -->
+      <Teleport
+        v-if="contextMenu"
+        :to="modalContainerEl"
+      >
+        <FieldContextMenu
+          v-if="contextMenu.field"
+          :context-menu="contextMenu"
+          :field="contextMenu.field"
+          :with-signature-id="withSignatureId"
+          :with-prefillable="withPrefillable"
+          :editable="editable"
+          :default-field="defaultFieldsIndex[contextMenu.field.name]"
+          @copy="handleCopy"
+          @delete="handleDelete"
+          @close="closeContextMenu"
+          @set-draw="$emit('set-draw', $event)"
+          @scroll-to="$emit('scroll-to', $event)"
+          @save="save"
+          @add-custom-field="$emit('add-custom-field', $event)"
+        />
+        <SelectionContextMenu
+          v-else-if="contextMenu.areas"
+          :context-menu="contextMenu"
+          :editable="editable"
+          :template="template"
+          @copy="handleSelectionCopy"
+          @delete="handleSelectionDelete"
+          @close="closeContextMenu"
+        />
+        <PageContextMenu
+          v-else
+          :context-menu="contextMenu"
+          :editable="editable"
+          :with-fields-detection="withFieldsDetection"
+          @paste="handlePaste"
+          @autodetect-fields="handleAutodetectFields"
+          @close="closeContextMenu"
+        />
+      </Teleport>
     </div>
     <div
       v-show="resizeDirection || isDrag || showMask || (drawField && isMobile) || fieldsDragFieldRef.value || customDragFieldRef?.value || selectionRect"
@@ -273,6 +282,9 @@ export default {
     }
   },
   computed: {
+    modalContainerEl () {
+      return this.$el.getRootNode().querySelector('#docuseal_modal_container')
+    },
     isSelectMode () {
       return this.isSelectModeRef.value && !this.drawFieldType && this.editable && !this.drawField && !this.drawCustomField
     },
