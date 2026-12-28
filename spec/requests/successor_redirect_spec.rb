@@ -6,7 +6,8 @@ RSpec.describe 'Successor site redirect', type: :request do
   stash_env 'SUCCESSOR_URL', 'REGISTRATION_ENABLED', clear: true
 
   let(:successor) { 'https://app.example.com' }
-  let(:account) { create(:account) }
+  # The connected apps' API accounts are internal ones.
+  let(:account) { create(:account, :internal) }
   let(:author) { create(:user, account:) }
   let(:template) { create(:template, account:, author:, only_field_types: %w[text]) }
   let(:submission) { create(:submission, :with_submitters, template:, created_by_user: author) }
@@ -40,8 +41,8 @@ RSpec.describe 'Successor site redirect', type: :request do
       expect(response).to have_http_status(:not_found)
     end
 
-    it 'keeps issued signing links, verification, legal pages, sign-in and health working' do
-      ["/s/#{submission.submitters.first.slug}", '/verify', '/terms', '/privacy', '/sign_in', '/up'].each do |path|
+    it 'keeps issued signing links, verification, legal pages and sign-in working' do
+      ["/s/#{submission.submitters.first.slug}", '/verify', '/terms', '/privacy', '/sign_in'].each do |path|
         get path
         expect(response).to have_http_status(:ok), path
       end

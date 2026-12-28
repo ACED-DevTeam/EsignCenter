@@ -135,6 +135,7 @@ jobs:
           - part: golden
             files: find spec/golden -name '*_spec.rb' | sort
           - part: rest
+            packages: redis-server # the system part starts the app's own
             files: find spec -name '*_spec.rb' -not -path 'spec/system/*' -not -path 'spec/golden/*' | sort
 
     services:
@@ -186,7 +187,8 @@ jobs:
           bundle install --jobs 4 --retry 4
           yarn install
           sudo apt-get update
-          sudo apt-get install -y libvips
+          # Word conversion specs need soffice, as the production image has.
+          sudo apt-get install -y libvips libreoffice-writer-nogui ${{ matrix.packages }}
           wget -O pdfium-linux.tgz "https://github.com/bblanchon/pdfium-binaries/releases/latest/download/pdfium-linux-$(uname -m | sed 's/x86_64/x64/;s/aarch64/arm64/').tgz"
           sudo tar -xzf pdfium-linux.tgz --strip-components=1 -C /usr/lib lib/libpdfium.so
           rm -f pdfium-linux.tgz
