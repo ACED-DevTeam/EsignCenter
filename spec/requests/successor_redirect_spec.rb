@@ -54,6 +54,9 @@ RSpec.describe 'Successor site redirect', type: :request do
       sign_in(author)
       get '/'
       expect(response).not_to redirect_to(successor)
+
+      get '/pricing'
+      expect(response).to have_http_status(:ok)
     end
   end
 end

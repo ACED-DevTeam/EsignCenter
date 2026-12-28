@@ -6,9 +6,11 @@ module LaunchGates
   # Future registration and billing controllers should use these as before actions.
   private
 
-  # A temporary redirect, so browsers do not remember it if the switch is undone.
+  # Signed-out visitors only. A temporary redirect, so browsers do not remember it if the switch is undone.
   def redirect_to_successor
-    redirect_to Docuseal.successor_url, allow_other_host: true if Docuseal.successor_url
+    return if signed_in? || Docuseal.successor_url.nil?
+
+    redirect_to Docuseal.successor_url, allow_other_host: true
   end
 
   def require_registration_enabled!
