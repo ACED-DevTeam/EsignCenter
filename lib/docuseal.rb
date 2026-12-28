@@ -41,8 +41,18 @@ module Docuseal
     ENV['MULTITENANT'] == 'true'
   end
 
+  # A site that has been replaced takes no new accounts, whatever the switch says.
   def registration_enabled?
-    ENV['REGISTRATION_ENABLED'] == 'true'
+    ENV['REGISTRATION_ENABLED'] == 'true' && successor_url.nil?
+  end
+
+  # The site that replaces this one (docs/operations.md, SUCCESSOR_URL). Set, it
+  # sends signed-out visitors to the new site from the landing, pricing and
+  # sign-up pages and closes sign-up. Everything issued here keeps working:
+  # signing links, downloads, verification, sign-in, the API and webhooks.
+  # Anything but a plain https origin is ignored, so a typo cannot misdirect.
+  def successor_url
+    ENV['SUCCESSOR_URL'].to_s[%r{\Ahttps://[a-z0-9.-]+/?\z}]
   end
 
   def billing_enabled?

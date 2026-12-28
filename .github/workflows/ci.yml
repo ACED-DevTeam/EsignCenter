@@ -72,7 +72,7 @@ jobs:
       - name: Install Node.js
         uses: actions/setup-node@v1
         with:
-          node-version: 20.19.0
+          node-version: 22.16.0
       - name: Cache directory path
         id: yarn-cache-dir-path
         run: echo "::set-output name=dir::$(yarn cache dir)"
@@ -119,9 +119,28 @@ jobs:
         run: bundle exec brakeman -q --exit-on-warn
 
   rspec:
-    name: RSpec
+    name: RSpec (${{ matrix.part }})
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
+    # Five independent parts. "rest" is everything outside spec/system and
+    # spec/golden, so a new directory is always picked up by one of them.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: system-1
+            files: find spec/system -name '*_spec.rb' | sort | awk 'NR % 2 == 1'
+          - part: system-2
+            files: find spec/system -name '*_spec.rb' | sort | awk 'NR % 2 == 0'
+          - part: golden-1
+            packages: redis-server
+            files: find spec/golden -name '*_spec.rb' | sort | awk 'NR % 2 == 1'
+          - part: golden-2
+            packages: redis-server
+            files: find spec/golden -name '*_spec.rb' | sort | awk 'NR % 2 == 0'
+          - part: rest
+            packages: redis-server # the system parts start the app's own
+            files: find spec -name '*_spec.rb' -not -path 'spec/system/*' -not -path 'spec/golden/*' | sort
 
     services:
       postgres:
@@ -146,7 +165,7 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@v1
         with:
-          node-version: 20.19.0
+          node-version: 22.16.0
       - name: Install Chrome
         uses: browser-actions/setup-chrome@latest
         with:
@@ -172,18 +191,25 @@ jobs:
           bundle install --jobs 4 --retry 4
           yarn install
           sudo apt-get update
-          sudo apt-get install -y libvips
+          # Word conversion specs need soffice, as the production image has.
+          sudo apt-get install -y libvips libreoffice-writer-nogui ${{ matrix.packages }}
           wget -O pdfium-linux.tgz "https://github.com/bblanchon/pdfium-binaries/releases/latest/download/pdfium-linux-$(uname -m | sed 's/x86_64/x64/;s/aarch64/arm64/').tgz"
           sudo tar -xzf pdfium-linux.tgz --strip-components=1 -C /usr/lib lib/libpdfium.so
           rm -f pdfium-linux.tgz
+          # The multilingual fonts the production image installs.
+          sudo mkdir -p /fonts
+          for weight in Regular Bold; do
+            sudo wget -q -P /fonts "https://github.com/satbyy/go-noto-universal/releases/download/v7.0/GoNotoKurrent-$weight.ttf"
+          done
       - name: Run
         env:
           RAILS_ENV: test
           NODE_ENV: test
           COVERAGE: true
+          SPEC_FILES: ${{ matrix.files }}
           DATABASE_URL: postgres://postgres:postgres@localhost:5432/docuseal_test
         run: |
           bundle exec rake db:create
           bundle exec rake db:migrate
           bundle exec rake assets:precompile
-          bundle exec rspec
+          bundle exec rspec $(eval "$SPEC_FILES")
