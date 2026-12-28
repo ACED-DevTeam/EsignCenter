@@ -122,7 +122,7 @@ jobs:
     name: RSpec (${{ matrix.part }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # Four independent parts. "rest" is everything outside spec/system and
+    # Five independent parts. "rest" is everything outside spec/system and
     # spec/golden, so a new directory is always picked up by one of them.
     strategy:
       fail-fast: false
@@ -132,10 +132,14 @@ jobs:
             files: find spec/system -name '*_spec.rb' | sort | awk 'NR % 2 == 1'
           - part: system-2
             files: find spec/system -name '*_spec.rb' | sort | awk 'NR % 2 == 0'
-          - part: golden
-            files: find spec/golden -name '*_spec.rb' | sort
+          - part: golden-1
+            packages: redis-server
+            files: find spec/golden -name '*_spec.rb' | sort | awk 'NR % 2 == 1'
+          - part: golden-2
+            packages: redis-server
+            files: find spec/golden -name '*_spec.rb' | sort | awk 'NR % 2 == 0'
           - part: rest
-            packages: redis-server # the system part starts the app's own
+            packages: redis-server # the system parts start the app's own
             files: find spec -name '*_spec.rb' -not -path 'spec/system/*' -not -path 'spec/golden/*' | sort
 
     services:
@@ -192,6 +196,11 @@ jobs:
           wget -O pdfium-linux.tgz "https://github.com/bblanchon/pdfium-binaries/releases/latest/download/pdfium-linux-$(uname -m | sed 's/x86_64/x64/;s/aarch64/arm64/').tgz"
           sudo tar -xzf pdfium-linux.tgz --strip-components=1 -C /usr/lib lib/libpdfium.so
           rm -f pdfium-linux.tgz
+          # The multilingual fonts the production image installs.
+          sudo mkdir -p /fonts
+          for weight in Regular Bold; do
+            sudo wget -q -P /fonts "https://github.com/satbyy/go-noto-universal/releases/download/v7.0/GoNotoKurrent-$weight.ttf"
+          done
       - name: Run
         env:
           RAILS_ENV: test
